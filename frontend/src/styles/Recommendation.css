@@ -13,6 +13,7 @@
     #f7faf7,
     #edf5ee
   );
+
   padding: 28px 6%;
   border-bottom: 1px solid #dce8df;
 }
@@ -26,10 +27,6 @@
   cursor: pointer;
   margin-bottom: 25px;
   padding: 0;
-}
-
-.recommendation-back-btn:hover {
-  color: #1f5132;
 }
 
 .recommendation-header-content {
@@ -49,6 +46,7 @@
   align-items: center;
   justify-content: center;
   font-size: 30px;
+  flex-shrink: 0;
 }
 
 .recommendation-header h1 {
@@ -69,6 +67,17 @@
   max-width: 1200px;
   margin: auto;
   padding: 45px 25px 70px;
+}
+
+/* ================= ERROR ================= */
+
+.recommendation-error {
+  background: #fff0f0;
+  border: 1px solid #f0caca;
+  color: #a23c3c;
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 25px;
 }
 
 /* ================= FORM CARD ================= */
@@ -131,6 +140,7 @@
   border: 1px solid #d6dfd8;
   border-radius: 14px;
   padding: 16px;
+  padding-bottom: 55px;
   font-size: 15px;
   outline: none;
   font-family: inherit;
@@ -140,7 +150,8 @@
 .form-group input:focus,
 .form-group select:focus {
   border-color: #4d8b60;
-  box-shadow: 0 0 0 3px rgba(77, 139, 96, 0.1);
+  box-shadow: 0 0 0 3px
+    rgba(77, 139, 96, 0.1);
 }
 
 .requirement-input-wrapper {
@@ -158,10 +169,6 @@
   border-radius: 10px;
   cursor: pointer;
   font-weight: 600;
-}
-
-.voice-btn:hover {
-  background: #dcefe0;
 }
 
 .voice-btn.listening {
@@ -250,12 +257,11 @@
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
-  transition: 0.2s;
 }
 
-.get-recommendation-btn:hover {
-  background: #256538;
-  transform: translateY(-1px);
+.get-recommendation-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 /* ================= HOW IT WORKS ================= */
@@ -328,6 +334,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 25px;
   margin-bottom: 25px;
 }
 
@@ -352,6 +359,10 @@
   color: #718078;
 }
 
+.detected-crop {
+  margin-top: 10px !important;
+}
+
 .view-all-btn {
   border: 1px solid #2f7a46;
   color: #2f7a46;
@@ -360,7 +371,10 @@
   border-radius: 10px;
   cursor: pointer;
   font-weight: 600;
+  white-space: nowrap;
 }
+
+/* ================= RECOMMENDATION GRID ================= */
 
 .recommendations-grid {
   display: grid;
@@ -368,43 +382,87 @@
   gap: 22px;
 }
 
+/* ================= RECOMMENDATION CARD ================= */
+
 .recommendation-card {
   background: white;
   border-radius: 18px;
-  padding: 24px;
   border: 1px solid #e3eae5;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
   transition: 0.2s;
 }
 
 .recommendation-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 12px 28px
+    rgba(0, 0, 0, 0.08);
 }
 
-.recommendation-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+/* ================= IMAGE FIX ================= */
 
-.equipment-recommendation-icon {
-  width: 55px;
-  height: 55px;
-  border-radius: 15px;
+.recommendation-image-wrapper {
+  position: relative;
+
+  width: 100%;
+  height: 210px;
+
+  overflow: hidden;
+
   background: #edf7ef;
+}
+
+.recommendation-equipment-image {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+
+  object-position: center;
+}
+
+/* IMAGE PLACEHOLDER */
+
+.equipment-image-placeholder {
+  width: 100%;
+  height: 100%;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 27px;
+
+  font-size: 65px;
+
+  background: #edf7ef;
 }
 
+/* ================= MATCH BADGE ================= */
+
 .match-badge {
+  position: absolute;
+
+  top: 14px;
+  right: 14px;
+
   background: #fff5d9;
   color: #9b7518;
+
   padding: 7px 10px;
+
   border-radius: 20px;
+
   font-size: 12px;
   font-weight: 700;
+
+  z-index: 2;
 }
 
 .match-badge.excellent {
@@ -412,39 +470,85 @@
   color: #28743e;
 }
 
+/* ================= CARD CONTENT ================= */
+
+.recommendation-card-content {
+  padding: 22px;
+
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+}
+
+.equipment-category {
+  display: inline-block;
+
+  width: fit-content;
+
+  background: #f1f7f2;
+
+  color: #377148;
+
+  padding: 5px 9px;
+
+  border-radius: 6px;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  letter-spacing: 0.4px;
+}
+
 .recommendation-card h3 {
-  margin: 22px 0 10px;
+  margin: 15px 0 10px;
   font-size: 21px;
 }
 
 .recommendation-description {
   color: #718078;
   line-height: 1.6;
-  min-height: 65px;
+  margin: 0;
 }
+
+/* ================= REASON ================= */
 
 .recommendation-reason {
   display: flex;
   gap: 10px;
+
   background: #f6faf7;
+
   padding: 13px;
+
   border-radius: 12px;
+
   margin: 18px 0;
 }
 
 .recommendation-reason p {
   margin: 0;
+
   color: #5f6d65;
+
   font-size: 13px;
+
   line-height: 1.5;
 }
 
+/* ================= CARD FOOTER ================= */
+
 .recommendation-card-footer {
   border-top: 1px solid #edf0ee;
+
   padding-top: 18px;
+
   display: flex;
   flex-direction: column;
+
   gap: 15px;
+
+  margin-top: auto;
 }
 
 .recommendation-card-footer strong {
@@ -454,16 +558,38 @@
 
 .recommendation-card-footer button {
   border: none;
+
   background: #2f7a46;
+
   color: white;
+
   padding: 11px;
+
   border-radius: 9px;
+
   cursor: pointer;
+
   font-weight: 600;
 }
 
 .recommendation-card-footer button:hover {
   background: #256538;
+}
+
+/* ================= EMPTY STATE ================= */
+
+.no-recommendations {
+  background: white;
+
+  border: 1px dashed #ccd8ce;
+
+  padding: 40px;
+
+  border-radius: 18px;
+
+  text-align: center;
+
+  color: #718078;
 }
 
 /* ================= RESPONSIVE ================= */
@@ -479,7 +605,10 @@
   .results-heading {
     align-items: flex-start;
     flex-direction: column;
-    gap: 20px;
+  }
+
+  .recommendation-image-wrapper {
+    height: 260px;
   }
 
 }
@@ -509,6 +638,10 @@
 
   .recommendation-header-content {
     align-items: flex-start;
+  }
+
+  .recommendation-image-wrapper {
+    height: 220px;
   }
 
 }

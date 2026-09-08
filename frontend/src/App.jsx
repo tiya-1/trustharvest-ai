@@ -17,6 +17,12 @@ import EquipmentDetails from "./pages/EquipmentDetails";
 import FarmerDashboard from "./pages/FarmerDashboard";
 import Recommendation from "./pages/Recommendation";
 import agricultureImage from "./assets/agriculture.webp";
+import FarmerProfileSettings from "./pages/FarmerProfileSettings";
+import MyBookings from "./pages/MyBookings";
+import Payment from "./pages/Payment";
+import PaymentSuccess from "./pages/PaymentSuccess";
+import Messages from "./pages/Messages";
+import MyPayments from "./pages/MyPayments";
 
 /* =========================================================
    HOME PAGE
@@ -225,6 +231,9 @@ function Home() {
                 : "English"}
             </button>
 
+            {/* GOOGLE TRANSLATE WIDGET MOUNT POINT */}
+            {/* <div id="google_translate_element" style={{ display: "inline-block", marginLeft: "8px" }}></div> */}
+
 
             {/* =================================================
                 NOT LOGGED IN
@@ -256,7 +265,7 @@ function Home() {
             ) : (
 
               /* =================================================
-                 LOGGED IN PROFILE
+                  LOGGED IN PROFILE
               ================================================= */
 
               <div className="profile-wrapper">
@@ -628,13 +637,6 @@ function Home() {
 
 
 /* =========================================================
-   FARMER DASHBOARD
-========================================================= */
-
-
-
-
-/* =========================================================
    OWNER DASHBOARD
 ========================================================= */
 
@@ -814,6 +816,7 @@ function ProtectedDashboard({ role }) {
 
   return null;
 }
+
 /* =========================================================
    APP ROUTES
 ========================================================= */
@@ -883,15 +886,39 @@ function App() {
       />
 
       <Route
-  path="/recommendation"
-  element={<Recommendation />}
-/>
+        path="/recommendation"
+        element={<Recommendation />}
+      />
+      <Route
+        path="/farmer/profile"
+        element={<FarmerProfileSettings />}
+      />
+      <Route path="/my-bookings" element={<MyBookings />} />
+      <Route path="/bookings" element={<MyBookings />} />
+
+      <Route
+        path="/payment"
+        element={<Payment />}
+      />
+      <Route path="/my-payments" element={<MyPayments />} />
+
+      <Route
+        path="/payment-success"
+        element={<PaymentSuccess />}
+      />
+
+      <Route
+        path="/messages"
+        element={<Messages />}
+      />
+
       {/* FALLBACK */}
 
       <Route
         path="*"
         element={<Home />}
       />
+
 
     </Routes>
 

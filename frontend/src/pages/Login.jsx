@@ -7,15 +7,47 @@ const Login = () => {
 
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [lang, setLang] = useState("EN"); // "EN" or "HI"
+
+  const t = {
+    EN: {
+      welcome: "Welcome Back",
+      subtitle: "Login to your TrustHarvest account",
+      phoneLabel: "Mobile Number",
+      phonePlaceholder: "Enter 10-digit mobile number",
+      passwordLabel: "Password",
+      passwordPlaceholder: "Enter your password",
+      loginBtn: "Login",
+      loggingIn: "Logging in...",
+      noAccount: "Don't have an account?",
+      signUp: "Sign Up",
+      backHome: "← Back to Home",
+      errPhone: "Please enter a valid 10-digit mobile number.",
+      errPassword: "Please enter your password.",
+      errConnect: "Unable to connect to server. Please try again.",
+    },
+    HI: {
+      welcome: "वापसी पर स्वागत है",
+      subtitle: "अपने TrustHarvest खाते में लॉगिन करें",
+      phoneLabel: "मोबाइल नंबर",
+      phonePlaceholder: "10-अंकों का मोबाइल नंबर दर्ज करें",
+      passwordLabel: "पासवर्ड",
+      passwordPlaceholder: "अपना पासवर्ड दर्ज करें",
+      loginBtn: "लॉगिन करें",
+      loggingIn: "लॉगिन हो रहा है...",
+      noAccount: "खाता नहीं है?",
+      signUp: "साइन अप करें",
+      backHome: "← होम पर वापस जाएं",
+      errPhone: "कृपया एक वैध 10-अंकों का मोबाइल नंबर दर्ज करें।",
+      errPassword: "कृपया अपना पासवर्ड दर्ज करें।",
+      errConnect: "सर्वर से कनेक्ट करने में असमर्थ। कृपया पुनः प्रयास करें।",
+    },
+  };
 
   const handlePhoneChange = (e) => {
-    // Only numbers
     const value = e.target.value.replace(/\D/g, "");
-
-    // Maximum 10 digits
     if (value.length <= 10) {
       setPhone(value);
     }
@@ -23,36 +55,30 @@ const Login = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-
     setError("");
 
-    // Validate phone
     if (phone.length !== 10) {
-      setError("Please enter a valid 10-digit mobile number.");
+      setError(t[lang].errPhone);
       return;
     }
 
     if (!password) {
-      setError("Please enter your password.");
+      setError(t[lang].errPassword);
       return;
     }
 
     try {
       setLoading(true);
-
-      const response = await fetch(
-        "http://localhost:5000/api/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            phone,
-            password,
-          }),
-        }
-      );
+      const response = await fetch("http://localhost:5000/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          phone,
+          password,
+        }),
+      });
 
       const data = await response.json();
 
@@ -61,11 +87,9 @@ const Login = () => {
         return;
       }
 
-      // Save login information
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      // Redirect according to role
       if (data.user.role === "FARMER") {
         navigate("/farmer/dashboard");
       } else if (data.user.role === "OWNER") {
@@ -73,12 +97,9 @@ const Login = () => {
       } else {
         navigate("/");
       }
-
     } catch (error) {
       console.error(error);
-      setError(
-        "Unable to connect to server. Please try again."
-      );
+      setError(t[lang].errConnect);
     } finally {
       setLoading(false);
     }
@@ -86,13 +107,45 @@ const Login = () => {
 
   return (
     <div className="auth-page">
-
       <div className="auth-card">
+        {/* ATTRACTIVE LANGUAGE SWITCHER */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "15px" }}>
+          <div style={{
+            position: "relative",
+            display: "inline-flex",
+            alignItems: "center",
+            background: "#f8f9fa",
+            border: "1px solid #e2e8f0",
+            borderRadius: "20px",
+            padding: "4px 12px",
+            boxShadow: "0 2px 4px rgba(0, 0, 0, 0.02)",
+            transition: "all 0.2s ease",
+          }}>
+            <span style={{ fontSize: "14px", marginRight: "6px" }}>🌐</span>
+            <select 
+              value={lang} 
+              onChange={(e) => setLang(e.target.value)}
+              style={{
+                background: "transparent",
+                border: "none",
+                outline: "none",
+                fontSize: "13px",
+                fontWeight: "600",
+                color: "#2d3748",
+                cursor: "pointer",
+                paddingRight: "4px"
+              }}
+            >
+              <option value="EN">English</option>
+              <option value="HI">हिन्दी</option>
+            </select>
+          </div>
+        </div>
 
-        <h1>Welcome Back</h1>
+        <h1>{t[lang].welcome}</h1>
 
         <p className="auth-subtitle">
-          Login to your TrustHarvest account
+          {t[lang].subtitle}
         </p>
 
         {location.state?.message && (
@@ -108,67 +161,44 @@ const Login = () => {
         )}
 
         <form onSubmit={handleLogin}>
-
-          {/* PHONE */}
-
           <div className="form-group">
-
-            <label>
-              Mobile Number
-            </label>
-
+            <label>{t[lang].phoneLabel}</label>
             <input
               type="tel"
               value={phone}
               onChange={handlePhoneChange}
-              placeholder="Enter 10-digit mobile number"
+              placeholder={t[lang].phonePlaceholder}
               maxLength={10}
               inputMode="numeric"
             />
-
             <small>
-              {phone.length}/10 digits
+              {phone.length}/10 {lang === "HI" ? "अंक" : "digits"}
             </small>
-
           </div>
 
-          {/* PASSWORD */}
-
           <div className="form-group">
-
-            <label>
-              Password
-            </label>
-
+            <label>{t[lang].passwordLabel}</label>
             <input
               type="password"
               value={password}
-              onChange={(e) =>
-                setPassword(e.target.value)
-              }
-              placeholder="Enter your password"
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t[lang].passwordPlaceholder}
             />
-
           </div>
-
-          {/* LOGIN */}
 
           <button
             type="submit"
             className="auth-submit-btn"
             disabled={loading}
           >
-            {loading ? "Logging in..." : "Login"}
+            {loading ? t[lang].loggingIn : t[lang].loginBtn}
           </button>
-
         </form>
 
-        {/* REGISTER */}
-
         <p className="auth-switch">
-          Don't have an account?{" "}
+          {t[lang].noAccount}{" "}
           <Link to="/register">
-            Sign Up
+            {t[lang].signUp}
           </Link>
         </p>
 
@@ -176,11 +206,9 @@ const Login = () => {
           className="back-home-btn"
           onClick={() => navigate("/")}
         >
-          ← Back to Home
+          {t[lang].backHome}
         </button>
-
       </div>
-
     </div>
   );
 };

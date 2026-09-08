@@ -1104,4 +1104,18 @@
     min-width: 68px;
     padding: 0 12px;
   }
+  .menu-badge {
+  background-color: #e74c3c; /* or green/orange */
+  color: white;
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: bold;
+  margin-left: auto;
+  min-width: 20px;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 }

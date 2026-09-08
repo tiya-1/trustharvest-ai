@@ -6,6 +6,8 @@ const userRoutes = require("./routes/user.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
 const recommendationRoutes = require("./routes/recommendation.routes");
 const equipmentRoutes = require("./routes/equipment.routes");
+const bookingRoutes = require("./routes/booking.routes");
+const messageRoutes = require('./routes/message.routes');
 
 const app = express();
 
@@ -42,7 +44,8 @@ app.use(
     "/api/equipment",
     equipmentRoutes
 );
-
+app.use("/api/bookings", bookingRoutes);
+app.use('/api/messages', messageRoutes);
 
 // Test route
 app.get("/", (req, res) => {

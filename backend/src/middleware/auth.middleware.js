@@ -1,44 +1,64 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/user.model");
 
-const protect = (req, res, next) => {
+const protect = async (req, res, next) => {
+  let token;
+
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith("Bearer")
+  ) {
     try {
-        // 1. Get Authorization header
-        const authHeader = req.headers.authorization;
+      // 1. Extract token from header
+      token = req.headers.authorization.split(" ")[1];
 
-        if (!authHeader) {
-            return res.status(401).json({
-                message: "Authorization token is required"
-            });
-        }
+      // 2. Verify token
+      const decoded = jwt.verify(
+        token,
+        process.env.JWT_SECRET || "your_jwt_secret_key"
+      );
 
-        // 2. Check Bearer format
-        const parts = authHeader.split(" ");
+      // 3. Find user from database
+      const user = await User.findById(decoded.id || decoded.userId || decoded._id).select("-password");
 
-        if (parts.length !== 2 || parts[0] !== "Bearer") {
-            return res.status(401).json({
-                message: "Invalid authorization format"
-            });
-        }
+      if (!user) {
+        return res.status(401).json({ success: false, message: "Not authorized, user not found" });
+      }
 
-        const token = parts[1];
+      // 4. Attach BOTH the Mongoose user document AND explicit userId properties for controllers
+      req.user = user;
+      req.user.userId = user._id; // Ensures req.user.userId works seamlessly everywhere
 
-        // 3. Verify token
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
-
-        // 4. Attach user information to request
-        req.user = decoded;
-
-        // 5. Continue to controller
-        next();
-
+      return next();
     } catch (error) {
-        return res.status(401).json({
-            message: "Invalid or expired token"
-        });
+      console.error("Auth error:", error);
+      return res.status(401).json({ success: false, message: "Not authorized, token failed" });
     }
+  }
+
+  if (!token) {
+    return res.status(401).json({ success: false, message: "Not authorized, no token provided" });
+  }
+};
+
+const authorize = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        message: "User is not authenticated",
+      });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        message: "You are not authorized to access this resource",
+      });
+    }
+
+    next();
+  };
 };
 
 module.exports = protect;
+module.exports.protect = protect;
+module.exports.authorize = authorize;
