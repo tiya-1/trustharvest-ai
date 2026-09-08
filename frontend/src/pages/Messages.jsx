@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios"; // Agar axios use ho raha hai, nahi toh fetch API bhi use kar sakte hain
+import axios from "axios";
 import "../styles/Messages.css";
 
 const Messages = () => {
@@ -14,21 +14,25 @@ const Messages = () => {
 
   // Logged-in user info get karein
   const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const token = localStorage.getItem("token"); // Auth token
+  const token = localStorage.getItem("token");
 
   // =====================================================
-  // FETCH CONVERSATIONS / CHAT HISTORY FROM BACKEND
+  // FETCH CONVERSATIONS FROM BACKEND
   // =====================================================
   useEffect(() => {
     const fetchConversations = async () => {
       try {
         setLoading(true);
-        // Backend se chat list ya history laane ke liye API call (Apne route ke mutabiq endpoint check kar lein)
-        const response = await axios.get("http://localhost:5000/api/messages/conversations", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        let fetchedConversations = response.data || [];
+        let fetchedConversations = [];
+
+        try {
+          const response = await axios.get("http://localhost:5000/api/messages/conversations", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          fetchedConversations = response.data || [];
+        } catch (apiErr) {
+          console.warn("Backend conversations fetch failed:", apiErr);
+        }
 
         // Agar equipment details se owner payload aaya hai naya chat shuru karne ke liye
         if (location.state?.owner) {
@@ -41,9 +45,11 @@ const Messages = () => {
 
           if (existing) {
             setSelectedConversation(existing);
+            handleSelectConversation(existing);
           } else {
             const newConv = {
-              id: `temp_${ownerId}`,
+              id: ownerId,
+              _id: ownerId,
               ownerId,
               ownerName: owner.name || owner.fullName || "Equipment Owner",
               equipmentName: location.state?.equipmentName || "Agricultural Equipment",
@@ -54,6 +60,7 @@ const Messages = () => {
           }
         } else if (fetchedConversations.length > 0) {
           setSelectedConversation(fetchedConversations[0]);
+          handleSelectConversation(fetchedConversations[0]);
         }
 
         setConversations(fetchedConversations);
@@ -68,10 +75,35 @@ const Messages = () => {
   }, [location.state, token]);
 
   // =====================================================
-  // SELECT CONVERSATION
+  // SELECT CONVERSATION & FETCH CHAT HISTORY
   // =====================================================
-  const handleSelectConversation = (conversation) => {
+  const handleSelectConversation = async (conversation) => {
     setSelectedConversation(conversation);
+    const receiverId = conversation.ownerId || conversation.receiver?._id || conversation._id;
+
+    if (!receiverId || String(receiverId).startsWith("temp_")) return;
+
+    try {
+      const res = await axios.get(`http://localhost:5000/api/messages/${receiverId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (res.data) {
+        const formattedMessages = res.data.map(msg => ({
+          id: msg._id,
+          sender: (msg.sender === currentUser._id || msg.sender?._id === currentUser._id) ? "FARMER" : "OWNER",
+          text: msg.text || msg.content,
+          createdAt: msg.createdAt
+        }));
+
+        setSelectedConversation(prev => ({
+          ...prev,
+          messages: formattedMessages
+        }));
+      }
+    } catch (err) {
+      console.error("Failed to load chat history:", err);
+    }
   };
 
   // =====================================================
@@ -83,42 +115,45 @@ const Messages = () => {
     if (!newMessage.trim() || !selectedConversation) return;
 
     try {
-      const recipientId = selectedConversation.ownerId || selectedConversation.receiver?._id;
+      const receiverId = selectedConversation.ownerId || selectedConversation.receiver?._id || selectedConversation._id;
+      let sentMsg = { text: newMessage.trim(), createdAt: new Date().toISOString() };
 
-      // Backend API call message save karne ke liye
       const res = await axios.post(
         "http://localhost:5000/api/messages/send",
         {
-          recipientId: recipientId,
+          receiverId: receiverId,
           content: newMessage.trim(),
         },
         {
           headers: { Authorization: `Bearer ${token}` }
         }
       );
-
-      const sentMsg = res.data;
+      if (res.data) sentMsg = res.data;
 
       const updatedMessages = [...(selectedConversation.messages || []), {
         id: sentMsg._id || Date.now(),
         sender: "FARMER",
-        text: sentMsg.content || newMessage.trim(),
+        text: sentMsg.text || sentMsg.content || newMessage.trim(),
         createdAt: sentMsg.createdAt || new Date().toISOString()
       }];
 
       const updatedConversation = {
         ...selectedConversation,
         messages: updatedMessages,
-        lastMessage: sentMsg.content || newMessage.trim()
+        lastMessage: sentMsg.text || sentMsg.content || newMessage.trim()
       };
 
       setSelectedConversation(updatedConversation);
       setNewMessage("");
 
-      // Conversations list update karein
-      setConversations(prev => 
-        prev.map(conv => (conv.id === selectedConversation.id ? updatedConversation : conv))
-      );
+      // Update conversations list state
+      setConversations(prev => {
+        const exists = prev.some(c => (c.id === receiverId || c._id === receiverId));
+        if (!exists) {
+          return [updatedConversation, ...prev];
+        }
+        return prev.map(conv => ((conv.id === receiverId || conv._id === receiverId) ? updatedConversation : conv));
+      });
 
     } catch (error) {
       console.error("Failed to send message:", error);
@@ -163,11 +198,11 @@ const Messages = () => {
             </div>
           ) : (
             <div className="conversation-items">
-              {conversations.map((conversation) => (
+              {conversations.map((conversation, idx) => (
                 <button
-                  key={conversation.id || conversation._id}
+                  key={conversation.id || conversation._id || idx}
                   className={
-                    selectedConversation?.id === conversation.id
+                    (selectedConversation?.id === conversation.id || selectedConversation?._id === conversation._id)
                       ? "conversation-item active"
                       : "conversation-item"
                   }
@@ -220,7 +255,7 @@ const Messages = () => {
                     <div
                       key={index}
                       className={
-                        message.sender === "FARMER" || message.sender === currentUser._id
+                        message.sender === "FARMER"
                           ? "chat-message farmer"
                           : "chat-message owner"
                       }
@@ -258,4 +293,4 @@ const Messages = () => {
   );
 };
 
-export default Messages; // ya export default Messages;
+export default Messages;

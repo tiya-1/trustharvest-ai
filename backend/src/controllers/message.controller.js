@@ -3,23 +3,26 @@ const Message = require('../models/message.model');
 // 1. Send a new message
 const sendMessage = async (req, res) => {
   try {
-    const { recipientId, content, text } = req.body; // dono handle karne ke liye
+    const { recipientId, receiverId, content, text, equipmentId } = req.body; 
     const senderId = req.user._id;
 
     const messageText = content || text;
+    const targetReceiver = recipientId || receiverId;
 
-    if (!recipientId || !messageText) {
-      return res.status(400).json({ error: "Recipient and message text are required." });
+    if (!targetReceiver || !messageText) {
+      return res.status(400).json({ error: "Receiver and message text are required." });
     }
 
     const newMessage = await Message.create({
       sender: senderId,
-      recipient: recipientId,
-      text: messageText, // schema ke anusaar
+      receiver: targetReceiver, // Schema ke mutabiq 'receiver'
+      text: messageText,
+      equipment: equipmentId || null
     });
 
     res.status(201).json(newMessage);
   } catch (error) {
+    console.error("Error in sendMessage:", error);
     res.status(500).json({ error: error.message });
   }
 };
@@ -30,22 +33,58 @@ const getChatHistory = async (req, res) => {
     const myId = req.user._id;
     const { receiverId } = req.params;
 
-    // Dono users ke beech ki saari chat fetch karein (Chahe sender aap ho ya receiver)
     const messages = await Message.find({
       $or: [
-        { sender: myId, recipient: receiverId },
-        { sender: receiverId, recipient: myId },
+        { sender: myId, receiver: receiverId },
+        { sender: receiverId, receiver: myId },
       ],
-    }).sort({ createdAt: 1 }); // Purane se naye messages ke kram mein
-
-    // Jaise hi chat khulegi, unread messages ko 'read: true' mark kar denge
-    await Message.updateMany(
-      { sender: receiverId, recipient: myId, read: false },
-      { $set: { read: true } }
-    );
+    }).sort({ createdAt: 1 });
 
     res.status(200).json(messages);
   } catch (error) {
+    console.error("Error in getChatHistory:", error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// 3. Get all unique conversations list for sidebar
+const getConversations = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const messages = await Message.find({
+      $or: [{ sender: userId }, { receiver: userId }]
+    })
+    .populate('sender receiver', 'name fullName email')
+    .sort({ createdAt: -1 });
+
+    const conversationMap = new Map();
+
+    messages.forEach((msg) => {
+      if (!msg.sender || !msg.receiver) return;
+      const isSender = msg.sender._id.toString() === userId.toString();
+      const otherUser = isSender ? msg.receiver : msg.sender;
+
+      if (!otherUser) return;
+
+      const otherUserId = otherUser._id.toString();
+
+      if (!conversationMap.has(otherUserId)) {
+        conversationMap.set(otherUserId, {
+          id: otherUserId,
+          _id: otherUserId,
+          ownerId: otherUserId,
+          ownerName: otherUser.name || otherUser.fullName || "Equipment Owner",
+          equipmentName: "Equipment Chat",
+          lastMessage: msg.text,
+          messages: []
+        });
+      }
+    });
+
+    res.status(200).json(Array.from(conversationMap.values()));
+  } catch (error) {
+    console.error("Error in getConversations:", error);
     res.status(500).json({ error: error.message });
   }
 };
@@ -53,4 +92,5 @@ const getChatHistory = async (req, res) => {
 module.exports = {
   sendMessage,
   getChatHistory,
+  getConversations,
 };
